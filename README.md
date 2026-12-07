@@ -6,6 +6,31 @@ A minimal [Agent Framework](https://github.com/microsoft/agent-framework) agent 
 
 The agent uses `FoundryChatClient` from the Agent Framework and is served via `ResponsesHostServer`, which exposes a REST API compatible with the OpenAI Responses protocol. See [main.py](src/agent-framework-agent-basic-responses/main.py) for the implementation.
 
+### Fabric MCP tools
+
+The module-level `fabric_core_mcp_server` object connects to the
+[Fabric Core MCP server](https://learn.microsoft.com/en-us/rest/api/fabric/articles/mcp-servers/core-remote/get-started-core)
+at `https://api.fabric.microsoft.com/v1/mcp/core` and exposes its tools to the agent.
+The host manages connection startup and cleanup.
+The small `FabricMCPTool` adapter skips the Agent Framework's pre-request `ping`
+because Fabric rejects that method with HTTP 400. Actual MCP request errors still
+propagate normally.
+
+Authentication uses `DefaultAzureCredential` with the scope
+`https://api.fabric.microsoft.com/.default`, acquiring a valid bearer token for
+each request. For local use, sign in with `az login`. For hosted use, grant the
+agent's managed identity access to the relevant Fabric workspaces and enable the
+Fabric tenant setting that allows service principals to call Fabric public APIs.
+User credentials also require consent for the delegated scopes of the tools used.
+See [Fabric MCP permissions](https://learn.microsoft.com/en-us/rest/api/fabric/articles/mcp-servers/core-remote/permissions-core-mcp-server).
+
+The module-level `fabric_iq_mcp_server` object connects to
+`https://fabriciq.svc.cloud.microsoft/v1/mcp/fabriciq` using the same adapter,
+credential, and token scope. Both servers expose all their tools without an
+allow-list. Unlike Core, Fabric IQ requires a signed-in user with delegated
+`Item.Read.All` and `Item.Execute.All` permissions; service principals and managed
+identities are not supported. See [Fabric IQ MCP authentication](https://learn.microsoft.com/en-us/fabric/iq/connectors/fabric-iq-mcp#authenticate).
+
 ## Option 1: Azure Developer CLI (`azd`)
 
 ### Prerequisites
